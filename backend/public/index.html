@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة تحكم الإدارة — إعدادي | E3DADI</title>
+  <style>
+    :root {
+      --primary: #0D7377;
+      --secondary: #D9822B;
+      --bg: #F4F7F9;
+      --card: #FFFFFF;
+      --text: #142126;
+      --border: #E2E8F0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .container { max-width: 1180px; margin: 24px auto; padding: 0 16px; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+    .stat-card h3 { margin: 0; font-size: 26px; color: var(--primary); }
+    .stat-card p { margin: 6px 0 0; font-size: 13px; color: #555; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .panel h2 { margin-top: 0; font-size: 18px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 13px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #CBD5E1;
+      font-size: 14px;
+    }
+    button {
+      margin-top: 12px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button.danger { background: #C62828; padding: 6px 10px; font-size: 12px; margin-top: 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: right; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: #142126;
+      color: white;
+      padding: 12px 18px;
+      border-radius: 10px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <strong>إعدادي | E3DADI — لوحة تحكم الإدارة</strong>
+      <div style="font-size: 12px; opacity: .9;">إدارة المناهج المغربية، الدروس، الامتحانات، PDF والإشعارات دون تحديث التطبيق</div>
+    </div>
+    <button onclick="loadAll()" style="margin:0; background: var(--secondary);">تحديث البيانات</button>
+  </header>
+
+  <div class="container">
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="grid-2">
+      <!-- Add Lesson -->
+      <div class="panel">
+        <h2>إضافة درس جديد</h2>
+        <label>المستوى الدراسي</label>
+        <select id="lessonLevel">
+          <option value="1ac">الأولى إعدادي</option>
+          <option value="2ac">الثانية إعدادي</option>
+          <option value="3ac" selected>الثالثة إعدادي</option>
+        </select>
+        <label>المادة</label>
+        <input id="lessonSubject" value="3ac_math" placeholder="مثال: 3ac_math أو 3ac_physics" />
+        <label>الدورة</label>
+        <select id="lessonTerm">
+          <option value="1">الدورة الأولى</option>
+          <option value="2">الدورة الثانية</option>
+        </select>
+        <label>عنوان الوحدة</label>
+        <input id="lessonUnit" placeholder="مثال: الحساب العددي" />
+        <label>عنوان الدرس</label>
+        <input id="lessonTitle" placeholder="مثال: القوى والكتابة العلمية" />
+        <label>ملخص مبسط</label>
+        <textarea id="lessonSummary" rows="2"></textarea>
+        <label>الشرح المفصل</label>
+        <textarea id="lessonExplanation" rows="3"></textarea>
+        <button onclick="addLesson()">نشر الدرس فوراً</button>
+      </div>
+
+      <!-- Add Exam -->
+      <div class="panel">
+        <h2>إضافة فرض أو امتحان</h2>
+        <label>المستوى</label>
+        <select id="examLevel">
+          <option value="1ac">الأولى إعدادي</option>
+          <option value="2ac">الثانية إعدادي</option>
+          <option value="3ac" selected>الثالثة إعدادي</option>
+        </select>
+        <label>المادة</label>
+        <input id="examSubject" value="3ac_math" />
+        <label>التصنيف</label>
+        <select id="examCategory">
+          <option value="fard_1">فروض المرحلة الأولى</option>
+          <option value="fard_2">فروض المرحلة الثانية</option>
+          <option value="homework">الفروض المنزلية</option>
+          <option value="term_1">امتحانات الدورة الأولى</option>
+          <option value="term_2">امتحانات الدورة الثانية</option>
+          <option value="local_unified">الامتحان الموحد المحلي</option>
+          <option value="regional_unified">الامتحان الموحد الجهوي</option>
+        </select>
+        <label>عنوان الامتحان</label>
+        <input id="examTitle" placeholder="مثال: الفرض الأول في الرياضيات" />
+        <label>التصحيح النموذجي</label>
+        <textarea id="examCorrection" rows="3"></textarea>
+        <button onclick="addExam()">نشر الامتحان</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Upload PDF -->
+      <div class="panel">
+        <h2>رفع ملف PDF</h2>
+        <label>عنوان الملف</label>
+        <input id="pdfTitle" placeholder="مثال: ملخص دروس الفيزياء PDF" />
+        <label>ملف PDF</label>
+        <input type="file" id="pdfFile" accept="application/pdf" />
+        <button onclick="uploadPdf()">رفع الملف</button>
+        <div id="pdfList" style="margin-top: 12px;"></div>
+      </div>
+
+      <!-- Send Notification -->
+      <div class="panel">
+        <h2>إرسال إشعار للتلاميذ</h2>
+        <label>عنوان الإشعار</label>
+        <input id="notifTitle" placeholder="مثال: تم نشر تصحيح الامتحان الموحد" />
+        <label>نص الإشعار</label>
+        <textarea id="notifBody" rows="3"></textarea>
+        <label>النوع</label>
+        <select id="notifType">
+          <option value="lesson">درس جديد</option>
+          <option value="exam">امتحان جديد</option>
+          <option value="correction">تصحيح امتحان</option>
+          <option value="reminder">تذكير بالمراجعة</option>
+        </select>
+        <button onclick="sendNotif()">إرسال الإشعار</button>
+      </div>
+    </div>
+
+    <!-- Users & Content Tables -->
+    <div class="panel">
+      <h2>إدارة المستخدمين والتلاميذ</h2>
+      <table>
+        <thead><tr><th>الاسم</th><th>المستوى</th><th>العضوية</th><th>تاريخ التسجيل</th></tr></thead>
+        <tbody id="usersTable"></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h2>الدروس المضافة عبر لوحة الإدارة</h2>
+      <table>
+        <thead><tr><th>العنوان</th><th>المستوى</th><th>الدورة</th><th>إجراء</th></tr></thead>
+        <tbody id="lessonsTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 3000);
+    }
+
+    async function loadAll() {
+      const [stats, all] = await Promise.all([
+        fetch('/api/stats').then(r => r.json()),
+        fetch('/api/all').then(r => r.json()),
+      ]);
+
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="stat-card"><h3>${stats.levelsCount}</h3><p>المستويات</p></div>
+        <div class="stat-card"><h3>${stats.lessonsCount}</h3><p>الدروس المضافة</p></div>
+        <div class="stat-card"><h3>${stats.examsCount}</h3><p>الامتحانات</p></div>
+        <div class="stat-card"><h3>${stats.usersCount}</h3><p>التلاميذ المسجلون</p></div>
+        <div class="stat-card"><h3>${stats.activeStudentsToday}</h3><p>نشطون اليوم</p></div>
+        <div class="stat-card"><h3>${stats.totalDownloads}</h3><p>تحميلات PDF</p></div>
+      `;
+
+      document.getElementById('usersTable').innerHTML = all.users.map(u => `
+        <tr><td>${u.name}</td><td>${u.level}</td><td>${u.isPremium ? 'بريميوم ⭐' : 'مجاني'}</td><td>${u.joinedAt}</td></tr>
+      `).join('');
+
+      document.getElementById('lessonsTable').innerHTML = all.lessons.map(l => `
+        <tr>
+          <td>${l.title}</td><td>${l.level_id}</td><td>الدورة ${l.term}</td>
+          <td><button class="danger" onclick="deleteLesson('${l.id}')">حذف</button></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('pdfList').innerHTML = all.pdfs.map(p => `
+        <div>📄 <a href="${p.url}" target="_blank">${p.title}</a> (${p.uploadedAt})</div>
+      `).join('');
+    }
+
+    async function addLesson() {
+      const title = document.getElementById('lessonTitle').value;
+      if (!title) return showToast('أدخل عنوان الدرس');
+      await fetch('/api/lessons', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          level_id: document.getElementById('lessonLevel').value,
+          subject_id: document.getElementById('lessonSubject').value,
+          term: document.getElementById('lessonTerm').value,
+          unit_title: document.getElementById('lessonUnit').value,
+          title,
+          summary: document.getElementById('lessonSummary').value,
+          explanation: document.getElementById('lessonExplanation').value,
+        }),
+      });
+      showToast('تم نشر الدرس بنجاح');
+      loadAll();
+    }
+
+    async function deleteLesson(id) {
+      await fetch('/api/lessons/' + id, { method: 'DELETE' });
+      showToast('تم حذف الدرس');
+      loadAll();
+    }
+
+    async function addExam() {
+      const title = document.getElementById('examTitle').value;
+      if (!title) return showToast('أدخل عنوان الامتحان');
+      await fetch('/api/exams', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          level_id: document.getElementById('examLevel').value,
+          subject_id: document.getElementById('examSubject').value,
+          category: document.getElementById('examCategory').value,
+          title,
+          model_correction: document.getElementById('examCorrection').value,
+        }),
+      });
+      showToast('تم نشر الامتحان بنجاح');
+      loadAll();
+    }
+
+    async function uploadPdf() {
+      const file = document.getElementById('pdfFile').files[0];
+      if (!file) return showToast('اختر ملف PDF أولاً');
+      const fd = new FormData();
+      fd.append('title', document.getElementById('pdfTitle').value || file.name);
+      fd.append('pdf', file);
+      await fetch('/api/upload-pdf', { method: 'POST', body: fd });
+      showToast('تم رفع ملف PDF');
+      loadAll();
+    }
+
+    async function sendNotif() {
+      const title = document.getElementById('notifTitle').value;
+      const body = document.getElementById('notifBody').value;
+      if (!title || !body) return showToast('أكمل بيانات الإشعار');
+      await fetch('/api/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          body,
+          type: document.getElementById('notifType').value,
+        }),
+      });
+      showToast('تم إرسال الإشعار');
+      loadAll();
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>
