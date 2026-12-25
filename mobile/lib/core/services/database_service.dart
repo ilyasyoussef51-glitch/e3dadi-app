@@ -20,9 +20,14 @@ class DatabaseService {
     final path = join(dbPath, fileName);
     return openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    await _seedInitialData(db);
   }
 
   Future<void> _onCreate(Database db, int version) async {
