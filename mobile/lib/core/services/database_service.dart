@@ -1,6 +1,8 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import '../data/moroccan_curriculum_seed.dart';
+import '../data/seed_encyclopedia.dart';
+import '../models/encyclopedia_models.dart';
 import '../models/models.dart';
 
 class DatabaseService {
@@ -20,13 +22,14 @@ class DatabaseService {
     final path = join(dbPath, fileName);
     return openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    await _createEncyclopediaTables(db);
     await _seedInitialData(db);
   }
 
@@ -145,7 +148,59 @@ class DatabaseService {
       )
     ''');
 
+    await _createEncyclopediaTables(db);
     await _seedInitialData(db);
+  }
+
+  Future<void> _createEncyclopediaTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS glossary_terms (
+        id TEXT PRIMARY KEY,
+        level_id TEXT,
+        subject_id TEXT,
+        term_ar TEXT NOT NULL,
+        term_fr TEXT,
+        term_en TEXT,
+        definition_ar TEXT,
+        example TEXT
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS video_resources (
+        id TEXT PRIMARY KEY,
+        level_id TEXT NOT NULL,
+        subject_id TEXT NOT NULL,
+        lesson_id TEXT,
+        title TEXT NOT NULL,
+        source_name TEXT,
+        duration TEXT,
+        url TEXT,
+        notes TEXT,
+        is_official INTEGER DEFAULT 1
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS mind_maps (
+        id TEXT PRIMARY KEY,
+        level_id TEXT NOT NULL,
+        subject_id TEXT NOT NULL,
+        lesson_id TEXT,
+        title TEXT NOT NULL,
+        central_topic TEXT,
+        branches_json TEXT
+      )
+    ''');
+
+    // Scalability indexes for fast queries across tens of thousands of resources
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_lessons_level_subj ON lessons(level_id, subject_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_exercises_level_subj ON exercises(level_id, subject_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_exercises_lesson ON exercises(lesson_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_exams_level_subj ON exams(level_id, subject_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_glossary_level_subj ON glossary_terms(level_id, subject_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_videos_level_subj ON video_resources(level_id, subject_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_mindmaps_level_subj ON mind_maps(level_id, subject_id)');
   }
 
   Future<void> _seedInitialData(Database db) async {
@@ -167,6 +222,15 @@ class DatabaseService {
     }
     for (final notif in MoroccanCurriculumSeed.initialNotifications) {
       batch.insert('notifications', notif.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    for (final g in seedGlossaryTerms) {
+      batch.insert('glossary_terms', g.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    for (final v in seedVideoResources) {
+      batch.insert('video_resources', v.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    for (final m in seedMindMaps) {
+      batch.insert('mind_maps', m.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
     }
     await batch.commit(noResult: true);
   }
@@ -314,14 +378,90 @@ class DatabaseService {
     await db.insert('activity_logs', log.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  Future<List<GlossaryTerm>> getGlossaryTerms({String? levelId, String? subjectId}) async {
+    final db = await database;
+    final clauses = <String>[];
+    final args = <Object?>[];
+    if (levelId != null) {
+      clauses.add('level_id = ?');
+      args.add(levelId);
+    }
+    if (subjectId != null) {
+      clauses.add('subject_id = ?');
+      args.add(subjectId);
+    }
+    final rows = await db.query(
+      'glossary_terms',
+      where: clauses.isEmpty ? null : clauses.join(' AND '),
+      whereArgs: args.isEmpty ? null : args,
+      orderBy: 'term_ar ASC',
+    );
+    return rows.map(GlossaryTerm.fromMap).toList();
+  }
+
+  Future<List<VideoResource>> getVideoResources({String? levelId, String? subjectId}) async {
+    final db = await database;
+    final clauses = <String>[];
+    final args = <Object?>[];
+    if (levelId != null) {
+      clauses.add('level_id = ?');
+      args.add(levelId);
+    }
+    if (subjectId != null) {
+      clauses.add('subject_id = ?');
+      args.add(subjectId);
+    }
+    final rows = await db.query(
+      'video_resources',
+      where: clauses.isEmpty ? null : clauses.join(' AND '),
+      whereArgs: args.isEmpty ? null : args,
+    );
+    return rows.map(VideoResource.fromMap).toList();
+  }
+
+  Future<List<MindMapResource>> getMindMaps({String? levelId, String? subjectId}) async {
+    final db = await database;
+    final clauses = <String>[];
+    final args = <Object?>[];
+    if (levelId != null) {
+      clauses.add('level_id = ?');
+      args.add(levelId);
+    }
+    if (subjectId != null) {
+      clauses.add('subject_id = ?');
+      args.add(subjectId);
+    }
+    final rows = await db.query(
+      'mind_maps',
+      where: clauses.isEmpty ? null : clauses.join(' AND '),
+      whereArgs: args.isEmpty ? null : args,
+    );
+    return rows.map(MindMapResource.fromMap).toList();
+  }
+
   Future<void> upsertSyncedData({
+    List<StudyLevel>? levels,
+    List<Subject>? subjects,
     List<Lesson>? lessons,
     List<Exercise>? exercises,
     List<Exam>? exams,
     List<AppNotification>? notifications,
+    List<GlossaryTerm>? glossaryTerms,
+    List<VideoResource>? videos,
+    List<MindMapResource>? mindMaps,
   }) async {
     final db = await database;
     final batch = db.batch();
+    if (levels != null) {
+      for (final lv in levels) {
+        batch.insert('levels', lv.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    }
+    if (subjects != null) {
+      for (final s in subjects) {
+        batch.insert('subjects', s.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    }
     if (lessons != null) {
       for (final l in lessons) {
         batch.insert('lessons', l.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
@@ -340,6 +480,21 @@ class DatabaseService {
     if (notifications != null) {
       for (final n in notifications) {
         batch.insert('notifications', n.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    }
+    if (glossaryTerms != null) {
+      for (final g in glossaryTerms) {
+        batch.insert('glossary_terms', g.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    }
+    if (videos != null) {
+      for (final v in videos) {
+        batch.insert('video_resources', v.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    }
+    if (mindMaps != null) {
+      for (final m in mindMaps) {
+        batch.insert('mind_maps', m.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
       }
     }
     await batch.commit(noResult: true);

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'core/providers/app_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'features/ai_tutor/ai_tutor_screen.dart';
+import 'features/encyclopedia/encyclopedia_screen.dart';
 import 'features/exams/exams_screen.dart';
 import 'features/exercises/exercises_screen.dart';
 import 'features/home/home_screen.dart';
@@ -26,7 +27,7 @@ class E3dadiApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
     return MaterialApp(
-      title: 'إعدادي - دروس وتمارين وامتحانات',
+      title: 'إعدادي - الموسوعة التعليمية المغربية',
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar', 'MA'),
       supportedLocales: const [
@@ -69,7 +70,7 @@ class _SplashScreen extends StatelessWidget {
             const SizedBox(height: 16),
             const Text('إعدادي | E3DADI', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
             const SizedBox(height: 6),
-            const Text('منصتك التعليمية الشاملة للثانوي الإعدادي بالمغرب'),
+            const Text('الموسوعة التعليمية الرقمية الشاملة للإعدادي بالمغرب'),
             const SizedBox(height: 20),
             const CircularProgressIndicator(),
           ],
@@ -91,9 +92,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
   static const List<Widget> _pages = [
     HomeScreen(),
+    EncyclopediaScreen(),
     ExercisesScreen(),
     ExamsScreen(),
-    AiTutorScreen(),
     ProfileScreen(),
   ];
 
@@ -106,6 +107,14 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
           index: _currentIndex,
           children: _pages,
         ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AiTutorScreen()),
+          ),
+          icon: const Icon(Icons.psychology_rounded),
+          label: const Text('الأستاذ الذكي'),
+        ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _currentIndex,
           onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
@@ -116,6 +125,11 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               label: 'الرئيسية',
             ),
             NavigationDestination(
+              icon: Icon(Icons.auto_stories_outlined),
+              selectedIcon: Icon(Icons.auto_stories_rounded),
+              label: 'الموسوعة',
+            ),
+            NavigationDestination(
               icon: Icon(Icons.fitness_center_outlined),
               selectedIcon: Icon(Icons.fitness_center_rounded),
               label: 'التمارين',
@@ -124,11 +138,6 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               icon: Icon(Icons.assignment_outlined),
               selectedIcon: Icon(Icons.assignment_rounded),
               label: 'الامتحانات',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.psychology_outlined),
-              selectedIcon: Icon(Icons.psychology_rounded),
-              label: 'الأستاذ الذكي',
             ),
             NavigationDestination(
               icon: Icon(Icons.person_outline_rounded),

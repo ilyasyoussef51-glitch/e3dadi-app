@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/encyclopedia_models.dart';
 import '../models/models.dart';
 import '../services/api_sync_service.dart';
 import '../services/database_service.dart';
@@ -27,6 +28,9 @@ class AppProvider extends ChangeNotifier {
   List<QuizAttempt> quizAttempts = [];
   List<AppNotification> notifications = [];
   List<ActivityLog> activityLogs = [];
+  List<GlossaryTerm> allGlossaryTerms = [];
+  List<VideoResource> allVideos = [];
+  List<MindMapResource> allMindMaps = [];
 
   Future<void> initialize() async {
     isLoading = true;
@@ -56,6 +60,9 @@ class AppProvider extends ChangeNotifier {
     quizAttempts = await _db.getQuizAttempts();
     notifications = await _db.getNotifications();
     activityLogs = await _db.getActivityLogs();
+    allGlossaryTerms = await _db.getGlossaryTerms();
+    allVideos = await _db.getVideoResources();
+    allMindMaps = await _db.getMindMaps();
     notifyListeners();
   }
 

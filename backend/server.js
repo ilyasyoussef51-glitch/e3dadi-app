@@ -49,6 +49,9 @@ function loadData() {
       { id: 'u3', name: 'آية المنصوري', level: '1ac', isPremium: false, joinedAt: '2026-10-12' },
     ],
     notifications: [],
+    glossaryTerms: [],
+    videos: [],
+    mindMaps: [],
     stats: {
       totalDownloads: 342,
       activeStudentsToday: 128,
@@ -67,12 +70,15 @@ function saveData(data) {
 app.get('/api/sync', (req, res) => {
   const data = loadData();
   res.json({
-    levels: data.levels,
-    subjects: data.subjects,
-    lessons: data.lessons,
-    exercises: data.exercises,
-    exams: data.exams,
-    notifications: data.notifications,
+    levels: data.levels || [],
+    subjects: data.subjects || [],
+    lessons: data.lessons || [],
+    exercises: data.exercises || [],
+    exams: data.exams || [],
+    notifications: data.notifications || [],
+    glossaryTerms: data.glossaryTerms || [],
+    videos: data.videos || [],
+    mindMaps: data.mindMaps || [],
   });
 });
 
@@ -197,6 +203,62 @@ app.post('/api/upload-pdf', upload.single('pdf'), (req, res) => {
   data.pdfs.push(entry);
   saveData(data);
   res.status(201).json(entry);
+});
+
+// Encyclopedia endpoints: Glossary, Videos, Mind Maps
+app.post('/api/glossary', (req, res) => {
+  const data = loadData();
+  data.glossaryTerms = data.glossaryTerms || [];
+  const term = {
+    id: `gl_${Date.now()}`,
+    level_id: req.body.level_id || '3ac',
+    subject_id: req.body.subject_id || '3ac_math',
+    term_ar: req.body.term_ar,
+    term_fr: req.body.term_fr || '',
+    term_en: req.body.term_en || '',
+    definition_ar: req.body.definition_ar || '',
+    example: req.body.example || '',
+  };
+  data.glossaryTerms.push(term);
+  saveData(data);
+  res.status(201).json(term);
+});
+
+app.post('/api/videos', (req, res) => {
+  const data = loadData();
+  data.videos = data.videos || [];
+  const video = {
+    id: `vid_${Date.now()}`,
+    level_id: req.body.level_id || '3ac',
+    subject_id: req.body.subject_id || '3ac_math',
+    lesson_id: req.body.lesson_id || '',
+    title: req.body.title,
+    source_name: req.body.source_name || 'TelmidTICE',
+    duration: req.body.duration || '',
+    url: req.body.url || '',
+    notes: req.body.notes || '',
+    is_official: req.body.is_official === false ? 0 : 1,
+  };
+  data.videos.push(video);
+  saveData(data);
+  res.status(201).json(video);
+});
+
+app.post('/api/mindmaps', (req, res) => {
+  const data = loadData();
+  data.mindMaps = data.mindMaps || [];
+  const mm = {
+    id: `mm_${Date.now()}`,
+    level_id: req.body.level_id || '3ac',
+    subject_id: req.body.subject_id || '3ac_math',
+    lesson_id: req.body.lesson_id || '',
+    title: req.body.title,
+    central_topic: req.body.central_topic || '',
+    branches_json: JSON.stringify(req.body.branches || []),
+  };
+  data.mindMaps.push(mm);
+  saveData(data);
+  res.status(201).json(mm);
 });
 
 // AI Tutor endpoint

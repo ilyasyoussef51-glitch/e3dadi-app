@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:e3dadi/core/data/moroccan_curriculum_seed.dart';
+import 'package:e3dadi/core/data/seed_encyclopedia.dart';
+import 'package:e3dadi/core/models/encyclopedia_models.dart';
 import 'package:e3dadi/core/models/models.dart';
 import 'package:e3dadi/core/services/ai_tutor_service.dart';
 
@@ -35,6 +37,28 @@ void main() {
       expect(categories.contains('local_unified'), isTrue);
       expect(categories.contains('regional_unified'), isTrue);
       expect(categories.contains('fard_1'), isTrue);
+    });
+  });
+
+  group('Encyclopedia Tests (Glossary, Videos, Mind Maps)', () {
+    test('Glossary terms serialize cleanly', () {
+      final g = seedGlossaryTerms.first;
+      final restored = GlossaryTerm.fromMap(g.toMap());
+      expect(restored.termAr, g.termAr);
+      expect(restored.termFr, g.termFr);
+      expect(restored.termEn, g.termEn);
+    });
+
+    test('Mind maps serialize and deserialize cleanly', () {
+      final m = seedMindMaps.first;
+      final restored = MindMapResource.fromMap(m.toMap());
+      expect(restored.id, m.id);
+      expect(restored.branches.length, m.branches.length);
+    });
+
+    test('Official video references are populated', () {
+      expect(seedVideoResources.isNotEmpty, isTrue);
+      expect(seedVideoResources.every((v) => v.isOfficial), isTrue);
     });
   });
 

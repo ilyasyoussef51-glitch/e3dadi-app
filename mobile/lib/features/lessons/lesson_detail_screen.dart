@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/app_provider.dart';
 import '../../core/services/pdf_service.dart';
 import '../ai_tutor/ai_tutor_screen.dart';
+import '../exams/exam_detail_screen.dart';
 import '../exercises/exercise_session_screen.dart';
 
 class LessonDetailScreen extends StatefulWidget {
@@ -29,6 +31,15 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
     final level = provider.levelById(lesson.levelId);
     final linkedExercises = provider.allExercises
         .where((e) => e.lessonId == lesson.id)
+        .toList();
+    final linkedExams = provider.allExams
+        .where((ex) => ex.subjectId == lesson.subjectId && ex.term == lesson.term)
+        .toList();
+    final linkedMindMaps = provider.allMindMaps
+        .where((m) => m.lessonId == lesson.id || m.subjectId == lesson.subjectId)
+        .toList();
+    final linkedVideos = provider.allVideos
+        .where((v) => v.lessonId == lesson.id || v.subjectId == lesson.subjectId)
         .toList();
     final cs = Theme.of(context).colorScheme;
 
@@ -269,6 +280,81 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
                 label: Text('حل التمارين المرتبطة بالدرس (${linkedExercises.length})'),
               ),
             ],
+            if (linkedExams.isNotEmpty)
+              _LessonSection(
+                title: 'فروض وامتحانات مرتبطة بهذه الوحدة',
+                icon: Icons.assignment_rounded,
+                child: Column(
+                  children: linkedExams
+                      .map((ex) => ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.description_rounded, color: cs.secondary),
+                            title: Text(ex.title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
+                            subtitle: Text('${ex.categoryAr} • ${ex.academicYear}'),
+                            trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => ExamDetailScreen(exam: ex)),
+                            ),
+                          ))
+                      .toList(),
+                ),
+              ),
+            if (linkedMindMaps.isNotEmpty)
+              _LessonSection(
+                title: 'خرائط ذهنية وملخصات بصرية مرتبطة',
+                icon: Icons.account_tree_rounded,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: linkedMindMaps
+                      .map((m) => Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(m.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: m.branches
+                                      .map((b) => Chip(
+                                            label: Text(b.title, style: const TextStyle(fontSize: 11.5)),
+                                            backgroundColor: Color(b.colorHex).withValues(alpha: 0.14),
+                                          ))
+                                      .toList(),
+                                ),
+                              ],
+                            ),
+                          ))
+                      .toList(),
+                ),
+              ),
+            if (linkedVideos.isNotEmpty)
+              _LessonSection(
+                title: 'مراجع فيديو رسمية للدرس',
+                icon: Icons.play_lesson_rounded,
+                child: Column(
+                  children: linkedVideos
+                      .map((v) => ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.play_circle_fill_rounded, color: cs.primary),
+                            title: Text(v.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                            subtitle: Text(v.sourceName),
+                            trailing: IconButton(
+                              tooltip: 'نسخ الرابط',
+                              icon: const Icon(Icons.copy_rounded, size: 18),
+                              onPressed: () {
+                                Clipboard.setData(ClipboardData(text: v.url));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('تم نسخ الرابط الرسمي')),
+                                );
+                              },
+                            ),
+                          ))
+                      .toList(),
+                ),
+              ),
           ],
           const SizedBox(height: 24),
         ],
